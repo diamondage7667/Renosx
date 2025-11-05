@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renos Call Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="container">
+      <h1>Renos Calls</h1>
+      <nav>
+        <a href="/">Dashboard</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Call ID</th>
+            <th>Start</th>
+            <th>Status</th>
+            <th>From</th>
+            <th>Category</th>
+            <th>Homeowner</th>
+            <th>Project</th>
+            <th>Urgency</th>
+            <th>Quality</th>
+            <th>Ready?</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for call in calls %}
+            {% set cid = call.id %}
+            {% set meta = metas.get(cid) %}
+            <tr>
+              <td class="mono">{{ cid[:20] }}...</td>
+              <td>{{ call.start_time or '-' }}</td>
+              <td><span class="badge">{{ call.status }}</span></td>
+              <td>{{ (call.telephony_params and call.telephony_params.to) or '-' }}</td>
+              <td>{{ (meta and meta.category) or '-' }}</td>
+              <td>{{ (meta and meta.homeowner_name) or '-' }}</td>
+              <td>{{ (meta and meta.project_description[:40] + '...') if (meta and meta.project_description and meta.project_description|length > 40) else ((meta and meta.project_description) or '-') }}</td>
+              <td>{{ (meta and meta.urgency) or '-' }}</td>
+              <td>{{ (meta and meta.call_quality) or '-' }}</td>
+              <td>{{ 'Yes' if (meta and meta.ready_to_schedule) else 'No' }}</td>
+              <td><a class="btn" href="/calls/{{ cid }}">View</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </main>
+  </body>
+</html>

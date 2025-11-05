@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Call {{ call.id }}</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="container">
+      <h1>Call Details</h1>
+      <nav>
+        <a href="/">← Back to Dashboard</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <h2>Overview</h2>
+        <div class="grid-2">
+          <div>
+            <p><strong>Call ID:</strong> <span class="mono">{{ call.id }}</span></p>
+            <p><strong>Status:</strong> <span class="badge">{{ call.status }}</span></p>
+            <p><strong>Started:</strong> {{ call.start_time or '-' }}</p>
+            <p><strong>Ended:</strong> {{ call.end_time or '-' }}</p>
+          </div>
+          <div>
+            <p><strong>From:</strong> {{ (call.telephony_params and call.telephony_params.to) or '-' }}</p>
+            <p><strong>To:</strong> {{ (call.telephony_params and call.telephony_params.from) or '-' }}</p>
+            <p><strong>Accepted:</strong> {{ 'Yes' if (meta and meta.accepted) else 'No' }}</p>
+            <p><strong>Category:</strong> {{ (meta and meta.category) or '-' }}</p>
+            <p><strong>Homeowner:</strong> {{ (meta and meta.homeowner_name) or '-' }}</p>
+            <p><strong>Address:</strong> {{ (meta and meta.homeowner_address) or '-' }}</p>
+          </div>
+        </div>
+      </section>
+
+      {% if meta and (meta.project_description or meta.urgency or meta.call_quality or meta.budget_range or meta.date_scheduled) %}
+      <section class="card">
+        <h2>AI-Extracted Information</h2>
+        <div class="grid-2">
+          <div>
+            {% if meta.project_description %}
+            <p><strong>Project Description:</strong> {{ meta.project_description }}</p>
+            {% endif %}
+            {% if meta.urgency %}
+            <p><strong>Urgency:</strong> <span class="badge">{{ meta.urgency }}</span></p>
+            {% endif %}
+            {% if meta.call_quality %}
+            <p><strong>Call Quality:</strong> <span class="badge">{{ meta.call_quality }}</span></p>
+            {% endif %}
+            {% if meta.date_scheduled %}
+            <p><strong>Date Scheduled:</strong> {{ meta.date_scheduled }}</p>
+            {% endif %}
+          </div>
+          <div>
+            {% if meta.budget_mentioned is not none %}
+            <p><strong>Budget Mentioned:</strong> {{ 'Yes' if meta.budget_mentioned else 'No' }}</p>
+            {% endif %}
+            {% if meta.budget_range %}
+            <p><strong>Budget Range:</strong> {{ meta.budget_range }}</p>
+            {% endif %}
+            {% if meta.ready_to_schedule is not none %}
+            <p><strong>Ready to Schedule:</strong> {{ 'Yes' if meta.ready_to_schedule else 'No' }}</p>
+            {% endif %}
+            {% if meta.homeowner_phone %}
+            <p><strong>Phone:</strong> {{ meta.homeowner_phone }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if meta and meta.call_quality %}
+      <section class="card">
+        <h2>AI Extraction</h2>
+        <p>✅ AI extraction completed. Click below to re-extract if needed.</p>
+        <form method="post" action="/calls/{{ call.id }}/extract">
+          <button class="btn" type="submit">Re-extract with Gemini AI</button>
+        </form>
+      </section>
+      {% else %}
+      <section class="card">
+        <h2>AI Extraction</h2>
+        <p>⏳ Extracting data automatically...</p>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Lead Actions</h2>
+        <form method="post" action="/calls/{{ call.id }}/categorize" class="form-inline">
+          <label>
+            Category (select)
+            <select name="category_select">
+              <option value="">-- Select --</option>
+              {% for c in categories %}
+                <option value="{{ c }}" {% if meta and meta.category == c %}selected{% elif (not meta or not meta.category) and suggested_category == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Or custom category
+            <input type="text" name="category_custom" placeholder="e.g. Kitchen remodel" value="" />
+          </label>
+          <label>
+            Homeowner Name
+            <input type="text" name="homeowner_name" placeholder="{{ suggested_name or 'Optional' }}" value="{{ meta.homeowner_name if meta else '' }}" />
+          </label>
+          <label>
+            Property Address
+            <input type="text" name="homeowner_address" placeholder="{{ suggested_address or 'Optional' }}" value="{{ meta.homeowner_address if meta else '' }}" />
+          </label>
+          <button class="btn" type="submit">Save</button>
+        </form>
+        <form method="post" action="/calls/{{ call.id }}/accept" class="mt-2">
+          <button class="btn primary" type="submit">Accept Lead</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Audio</h2>
+        <audio controls preload="none" src="/calls/{{ call.id }}/audio"></audio>
+      </section>
+
+      <section class="card">
+        <h2>Transcript</h2>
+        {% if call.transcript %}
+          <ul class="transcript">
+            {% for turn in call.transcript %}
+              <li>
+                <div class="role">{{ turn.role }}</div>
+                <div class="text">{{ turn.text or '' }}</div>
+                {% if turn.text_chunks %}
+                  <div class="chunks">
+                    {% for chunk in turn.text_chunks %}
+                      <span class="chunk" title="{{ '%.2f'|format(chunk.start_timestamp) }}s">{{ chunk.text }}</span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No transcript available.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
